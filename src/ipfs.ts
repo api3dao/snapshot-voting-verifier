@@ -4,13 +4,16 @@ import { cidOf } from './cid';
 
 const IPFS_GATEWAY_URL = 'https://snapshot.4everland.link/ipfs';
 
+// Snapshot adds the connected chain's id when signing with an OKX or Trust wallet, and its sequencer ignores it
+const domainSchema = z.strictObject({ name: z.string(), version: z.string(), chainId: z.number().int().optional() });
+
 // Signed strings keep the case the voter used, hashing them any other way changes the digest
 const voteObjectSchema = z.strictObject({
   address: z.string(),
   sig: z.string(),
   hash: z.string(),
   data: z.strictObject({
-    domain: z.strictObject({ name: z.string(), version: z.string() }),
+    domain: domainSchema,
     types: z.record(z.string(), z.array(z.strictObject({ name: z.string(), type: z.string() }))),
     message: z.strictObject({
       from: z.string(),
@@ -34,7 +37,7 @@ const settingsObjectSchema = z.strictObject({
   sig: z.string(),
   hash: z.string(),
   data: z.strictObject({
-    domain: z.strictObject({ name: z.string(), version: z.string() }),
+    domain: domainSchema,
     types: z.record(z.string(), z.array(z.strictObject({ name: z.string(), type: z.string() }))),
     message: z.strictObject({
       from: z.string(),
