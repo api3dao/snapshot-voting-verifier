@@ -89,7 +89,13 @@ const castVote = (
   voter: Address,
   choice: number,
   balance: bigint,
-  { created = start + 60, space = SANDBOX, proposal = PROPOSAL_ID, sig = `0x${'00'.repeat(65)}` } = {}
+  {
+    created = start + 60,
+    space = SANDBOX,
+    proposal = PROPOSAL_ID,
+    sig = `0x${'00'.repeat(65)}`,
+    domain = DOMAIN as typeof DOMAIN & { chainId?: number },
+  } = {}
 ) => {
   const message = {
     from: voter,
@@ -102,12 +108,12 @@ const castVote = (
     metadata: '',
   };
   const typedMessage = { ...message, timestamp: BigInt(created) };
-  const id = hashTypedData({ domain: DOMAIN, types: VOTE_TYPES, primaryType: 'Vote', message: typedMessage });
+  const id = hashTypedData({ domain, types: VOTE_TYPES, primaryType: 'Vote', message: typedMessage });
   const pinned = JSON.stringify({
     address: voter,
     sig,
     hash: id,
-    data: { domain: DOMAIN, types: VOTE_TYPES, message },
+    data: { domain, types: VOTE_TYPES, message },
   });
   const vp = scoreOf({ raw: balance, decimals: 18 });
   const row = {
@@ -269,6 +275,14 @@ describe('verifyProposal', () => {
     expect(verdictOf(verification)).toBe(
       'VERIFIED: the outcome holds with the 1 votes with problems cast For or Against'
     );
+  });
+
+  it('accepts a vote signed with a chain id in the domain', async () => {
+    const verification = await verifyWith([
+      castVote(alice, 1, tokens(50_000_000), { domain: { ...DOMAIN, chainId: 1 } }),
+    ]);
+
+    expect(verification.voters.map((voter) => voter.problems)).toEqual([[]]);
   });
 
   it('accepts a dust vote to abstain whose hub power differs from the recomputed one', async () => {
